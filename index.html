@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto 303 - Valentine</title>
+    <style>
+        /* CONFIGURACIÓN GLOBAL */
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* Esto crea el degradado de arriba hacia abajo */
+            background: linear-gradient(180deg, #2c3e50 0%, #f0f2f5 35%, #f0f2f5 100%);
+            background-attachment: fixed; /* Esto hace que el fondo no se mueva al bajar */
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        /* HEADER INTEGRADO */
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0 40px 0;
+            position: relative;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* BARRA DE DATOS */
+        .barra-datos {
+            position: absolute;
+            top: 15px;
+            right: 30px;
+            font-size: 0.85rem;
+            text-align: right;
+            color: #bdc3c7;
+            border-right: 3px solid #3498db;
+            padding-right: 15px;
+        }
+        .barra-datos b { color: #ffffff; }
+
+        header h1 { margin: 20px 0 5px 0; font-size: 2.5rem; letter-spacing: 2px; }
+        header h2 { margin: 0; font-weight: 300; color: #3498db; }
+
+        /* BUSCADOR */
+        .contenedor-buscador { margin-top: 25px; }
+        #buscador {
+            padding: 12px 20px; width: 70%; max-width: 500px;
+            border-radius: 25px; border: none; outline: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        /* CUADRÍCULAS DE MATERIAS */
+        #lista-materias {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px; padding: 40px 20px; max-width: 1200px; margin: 0 auto;
+        }
+
+        .materia-card {
+            background: white; padding: 20px; border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            border-bottom: 5px solid #3498db; transition: 0.3s;
+        }
+        .materia-card:hover { transform: translateY(-8px); }
+        .materia-card h3 a { text-decoration: none; color: #2c3e50; }
+
+        /* MARCO DE VIDEO */
+        .contenedor-marco {
+            margin-top: 15px; border-radius: 10px; overflow: hidden;
+            background: #000; position: relative; padding-bottom: 56.25%; height: 0;
+        }
+        .contenedor-marco iframe {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;
+        }
+
+        /* DETALLES (ANCLAS) */
+        .ancla-detalle {
+            background: #fff; padding: 40px; border-radius: 15px;
+            max-width: 1120px; margin: 40px auto;
+            border-left: 10px solid #2c3e50; scroll-margin-top: 40px;
+        }
+
+        /* GALERÍA DE IMÁGENES */
+        .galeria-imagenes {
+            display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-top: 25px;
+        }
+        .galeria-imagenes img {
+            width: 280px; height: 200px; object-fit: cover;
+            border-radius: 10px; border: 3px solid #3498db;
+            cursor: pointer; transition: 0.3s;
+        }
+        .galeria-imagenes img:hover { transform: scale(1.05); filter: brightness(1.1); }
+
+        /* ESTILO DEL ZOOM (LIGHTBOX) */
+        #lightbox {
+            display: none;
+            position: fixed; z-index: 3000; top: 0; left: 0;
+            width: 100%; height: 100%; background: rgba(0,0,0,0.9);
+            justify-content: center; align-items: center;
+            cursor: zoom-out;
+        }
+        #lightbox img {
+            max-width: 90% ; max-height: 80% ;
+            border: 5px solid white; border-radius: 5px;
+            animation: aparecer 0.3s ease;
+        }
+        @keyframes aparecer { from { transform: scale(0.5); } to { transform: scale(1); } }
+
+        footer {
+            text-align: center; padding: 30px;
+            background: #2c3e50; color: white; margin-top: 50px;
+        }
+
+        /* CUESTIONARIO (QUIZ) */
+        .quiz-container {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid #ddd;
+        }
+            .pregunta { font-weight: bold; margin-bottom: 10px; display: block; }
+            .opcion { display: block; margin-bottom: 8px; cursor: pointer; }
+            .opcion input { margin-right: 10px; }
+            .btn-quiz {
+                background: #3498db; color: white; border: none;
+                padding: 10px 20px; border-radius: 5px; cursor: pointer;
+                font-weight: bold; margin-top: 15px;
+            }
+            .btn-quiz:hover { background: #2980b9; }
+            #resultado-quiz { margin-top: 15px; font-weight: bold; font-size: 1.1rem; }
+            .correcta { color: #27ae60; font-weight: bold; }
+            .incorrecta { color: #c0392b; }
+
+
+    </style>
+</head>
+<body>
+
+    <div id="lightbox" onclick="this.style.display='none'">
+        <img id="img-grande" src="" alt="Imagen grande">
+    </div>
+
+    <header>
+        <div class="barra-datos">
+            <div>Fecha: <b id="fecha">--/--/--</b></div>
+            <div>Hora: <b id="hora">00:00:00</b></div>
+            <div>Visitante No: <b id="contador">1</b></div>
+        </div>
+        <h1>CECYTEM</h1>
+        <h2>3ER SEMESTRE | Grupo 303</h2>
+        <div class="contenedor-buscador">
+            <input type="text" id="buscador" placeholder="¿Qué materia buscas hoy?">
+        </div>
+    </header>
+
+    <main id="lista-materias">
+        <div class="materia-card">
+            <h3><a href="#det-m1">1. Ecosistemas</a></h3>
+            <div class="contenedor-marco">
+                <iframe src="https://www.youtube.com/embed/aNpLhLNtk44"></iframe>
+            </div>
+        </div>
+        <div class="materia-card">
+            <h3><a href="#det-m2">2. Metodologías Ágiles</a></h3>
+            <div class="contenedor-marco">
+                <iframe src="https://www.youtube.com/embed/kzSDSlKMFak"></iframe>
+            </div>
+        </div>
+        <div class="materia-card">
+            <h3><a href="#det-m3">3. Lengua y Comunicación 3</a></h3>
+            <div class="contenedor-marco">
+                <iframe src="vid_tiktok_ensayo.mp4"></iframe>
+            </div>
+        </div>
+        <div class="materia-card">
+            <h3><a href="#det-m4">4. Orientación</a></h3>
+            <div class="contenedor-marco">
+                <iframe src="https://www.youtube.com/embed/80oVqs-i5nU"></iframe>
+            </div>
+        </div>
+    </main>
+
+    <h2 style="text-align: center; color: #2c3e50; margin-top: 50px;">DOCUMENTACIÓN DETALLADA</h2>
+
+    <section id="det-m1" class="ancla-detalle">
+        <h2>Ecosistemas:</h2>
+        <h3>Célula Vegetal</h3>
+        
+        <ul>
+            <li><b>Pared Celular:</b>Compuesta principalmente de celulosa, funciona como un "esqueleto" externo que permite a las plantas crecer a grandes alturas sin huesos.</li>
+            <li><b>Cloroplastos y la Clorofila:</b> Los cloroplastos son los organelos; la clorofila es el pigmento dentro de ellos. Aquí ocurre la fotólisis del agua (romper moléculas de agua usando luz).</li>
+            <li><b>Plasmodesmos:</b> Son canales que atraviesan la pared celular, permitiendo que las células vegetales se comuniquen y pasen nutrientes entre sí, como una red de internet biológica.</li>
+            <li><b>Diferenciación:</b> No todas las células vegetales son iguales; hay células de parénquima (almacén), colénquima (soporte flexible) y esclerénquima (soporte rígido).</li>
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="celula_veg1.jpeg" alt="Célula Vegetal 1" onclick="abrirImagen(this.src)">
+            <img src="celula_veg2.jpeg" alt="Célula Vegetal 2" onclick="abrirImagen(this.src)">
+            <img src="celula_veg3.jpeg" alt="Célula Vegetal 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <h3>ADN y su Extracción</h3>
+        <p>El ADN (Ácido Desoxirribonucleico) es el polímero que almacena la información genética.</p>
+
+        <ul>
+            <li><b>Bioquímica:</b> Formado por dos cadenas de nucleótidos unidas por puentes de hidrógeno. Cada nucleótido tiene un grupo fosfato, una azúcar pentosa (desoxirribosa) y una base nitrogenada.</li>
+            <li><b>Bases Nitrogenadas:</b> Bases Nitrogenadas: Se clasifican en Purinas (Adenina y Guanina) y Pirimidinas (Timina y Citosina).</li>
+            <h4>Práctica de Laboratorio (Extracción):</h4>
+            <li><b>Macerado:</b> Se rompe el tejido vegetal para liberar las células.</li>
+            <li><b>Lisis Celular:</b> Uso de detergente para disolver las membranas de lípidos (grasas) y liberar el núcleo.</li>
+            <li><b>Purificación:</b>  La sal (NaCl) se usa para que las proteínas se separen del ADN.</li>
+            <li><b>Precipitación:</b> Al añadir alcohol etílico frío al 96%, el ADN se vuelve insoluble y precipita, formando filamentos blancos visibles.</li>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="adn1.jpeg" alt="ADN 1" onclick="abrirImagen(this.src)">
+            <img src="adn2.jpeg" alt="ADN 2" onclick="abrirImagen(this.src)">
+            <img src="adn3.jpeg" alt="ADN 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+         <h3>Fotosíntesis</h3>
+        <p>Es el proceso de anabolismo mediante el cual la energía luminosa se convierte en energía química.</p>
+
+        <ul>
+            <li><b>Ecuación Química:</b> 6CO₂ + 6H₂O + energía luminosa → C₆H₁₂O₆ + 6O₂.</li>
+            <li><b>Fase Lumínica (Fotodependiente):</b>Ocurre en las membranas de los tilacoides. Se absorbe la luz solar y se rompe la molécula de agua (fotólisis), liberando oxígeno y generando ATP y NADPH.</li>
+            <li><b>Ciclo de Calvin (Fase Oscura):</b> Ocurre en el estroma del cloroplasto. El CO_2 es captado por la enzima RuBisCO para fabricar glucosa. Es el proceso de "fijación de carbono".</li>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="fotisintesis1.jpeg" alt="Fotosintesis 1" onclick="abrirImagen(this.src)">
+            <img src="fotosintesis2.jpeg" alt="Fotosintesis 2" onclick="abrirImagen(this.src)">
+            <img src="fotosintesis3.jpeg" alt="Fotosintesis 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <h3>Win-Win</h3>
+
+        <ul>
+            <li><b>Hábito 2:</b> Se basa en el principio de que todas las cosas se crean dos veces: primero en la mente (creación mental) y luego en la realidad (creación física). Implica redactar un "Enunciado de Misión Personal".</li>
+            <li> Ganar-Ganar (Win-Win):<b></b>No es una técnica, es una filosofía de interacción humana.</li>
+            <li><b> Ganar-Ganar (Win-Win):</b>Requiere integridad y madurez.</li>
+            <li><b>Relaciones:</b> Se basa en la cuenta bancaria emocional (confianza).</li>
+            <li><b>Acuerdos:</b> Definir resultados y rendición de cuentas.</li>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="Win- Win1.jpeg" alt="Win- Win 1" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+         <h3>Factores Ambientales y Ecosistemas</h3>
+         <p> Un ecosistema es la interacción entre el Biotopo (medio físico) y la Biocenosis (comunidad biológica).</p>
+
+        <ul>
+            <h4>Factores Abióticos</h4>
+            <li><b>Físicos:</b> Luz solar (energía), temperatura (metabolismo), presión atmosférica.</li>
+            <li><b>Químicos:</b> Composición del suelo, salinidad del agua, pH, disponibilidad de nutrientes (Nitrógeno, Fósforo).</li>
+            <h4>Factores Bióticos</h4>
+            <p>Relaciones entre productores, consumidores (primarios, secundarios, terciarios) y desintegradores.</p>
+            <h4>Tipos de Ecosistemas:</h4>
+            <p>Terrestres (desiertos, selvas, tundras), acuáticos (marinos, lénticos y lóticos) y mixtos (manglares).</p>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="FAmbientales1.jpeg" alt="FAmbientales 1" onclick="abrirImagen(this.src)">
+            <img src="FAmbientales2.jpeg" alt="FAmbientales 2" onclick="abrirImagen(this.src)">
+            <img src="FAmbientales3.jpeg" alt="FAmbientales 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <h3>Consumo, Consumismo y Huellas de Impacto</h3>
+
+        <ul>
+            <h4>Consumismo</h4>
+            <p>Tendencia al consumo excesivo e innecesario de bienes impulsado por la obsolescencia programada. Genera una crisis de residuos sólidos y agotamiento de recursos.</p>
+            <h4>Huella Hídrica</h4>
+            <p>Volumen total de agua dulce utilizada. Se divide en:</p>
+            <li><b>Azul:</b> Agua de fuentes superficiales o subterráneas.</li>
+            <li><b>Verde:</b>Agua de lluvia incorporada en cultivos.</li>
+            <li><b>Gris:</b> Agua necesaria para asimilar la carga de contaminantes.</li>
+            <h4>Huella Ecológica</h4>
+            <p>Espacio de tierra y agua productivos necesarios para mantener nuestro estilo de vida. Actualmente, la humanidad consume más de 1.7 planetas Tierra por año.</p>
+            <h4>Huella de Carbono</h4>
+            <p>Total de gases de efecto invernadero (GEI) emitidos. Se mide en toneladas de CO_2 equivalente. Principal causa del cambio climático.</p>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="huellas1.jpeg" alt="huellas 1" onclick="abrirImagen(this.src)">
+            <img src="huellas2.jpeg" alt="huellas 2" onclick="abrirImagen(this.src)">
+            <img src="huellas3.jpeg" alt="huellas 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <a href="#" style="color: #3498db; text-decoration: none; font-weight: bold;">↑ Regresar al menú</a>
+    </section>
+
+    <section id="det-m2" class="ancla-detalle">
+        <h2>Metodologías Agiles</h2>
+        <p>Las metodologías ágiles son enfoques de gestión de proyectos que priorizan la flexibilidad, la colaboración y la entrega continua de valor, permitiendo adaptarse rápidamente a los cambios y mejorar el producto mediante la retroalimentación constante.</p>
+        <h3>Ciclo de Vida de un Software</h3>
+        <p>Etapas:</p>
+        
+        <ul>
+            <li><b>Planificación:</b> Acuerdo entre cliente y desarrollador.</li>
+            <li><b>Análisis de Requisitos:</b> Analizar necesidades del cliente.</li>
+            <li><b>Diseño:</b> Crear la interfaz y estructura (maquetación)</li>
+            <li><b>Desarrollo:</b> Programación de la página/sistema.</li>
+            <li><b>Pruebas:</b> Revisión de funcionamiento.</li>
+            <li><b>Implementación</b> Instalación y puesta en producción.</li>
+            <li><b>Mantenimiento:</b> Corrección de errores y mejoras.</li>
+            <li><b>Creador:</b> Winston Royce (primer ciclo formal).</li>
+            <li><b>Evolución:</b> Cascada (70s) -> Modelo en U (80s) -> Incremental (80s-90s) -> Espiral (90s) -> Ágiles (2000) -> DevOps (2010s).</li>
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="metodologias1.jpeg" alt="metodologias 1" onclick="abrirImagen(this.src)">
+            <img src="metodologias2.jpeg" alt="metodologias 2" onclick="abrirImagen(this.src)">
+            <img src="metodologias3.jpeg" alt="metodologias 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+        
+        <ul>
+            <h2>Metodologías de Desarrollo</h2>
+            <h3>1. Método de Cascada (Waterfall)</h3>
+            <p>Método tradicional, muy tardado y costoso si hay cambios. Ideal para equipos con roles definidos y planificación clara.</p>
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="estrusctura_mcascada1.jpeg" alt="estrusctura_mcascada 1" onclick="abrirImagen(this.src)">
+            <img src="m_cascada1.jpeg" alt="m_cascada 1" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+         <ul>
+            <h3>2. Metodología en Espiral</h3>
+            <li><b>Creador:</b> Barry Boehm.</li>
+            <li><b>Características:</b> 4 fases repetitivas; enfoque principal en el Análisis de Riesgos.</li>
+            <li><b>Clave:</b> En cada ciclo se perfeccionan los requisitos y el producto.</li>
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="estructura_mespiral.jpeg" alt="estructura_mespiral 1" onclick="abrirImagen(this.src)">
+            <img src="m_espiral1.jpeg" alt="m_espiral 1" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+
+         <ul>
+            <h3>Scrum</h3>
+            <p>Scrum es un marco de trabajo ágil diseñado para gestionar proyectos de manera eficiente, promoviendo la colaboración, la flexibilidad y la mejora continua. Inspirado en el rugby, su nombre refleja la idea de un equipo trabajando en conjunto para alcanzar un objetivo común. Este enfoque es ampliamente utilizado en el desarrollo de software, pero también puede aplicarse a otros sectores. Scrum se basa en dividir un proyecto en ciclos cortos llamados sprints, que suelen durar entre una y cuatro semanas. Durante cada sprint, el equipo trabaja en tareas específicas con el objetivo de entregar un incremento funcional del producto. Este marco fomenta la autoorganización, la transparencia y la adaptación a cambios, permitiendo a los equipos responder rápidamente a las necesidades del cliente.</p>
+            <li><b>Ciclos:</b> Interacciones cortas (Sprints) de 2 a 4 semanas.</li>
+            <li><b>Roles:</b> Product Owner (define qué hacer), Scrum Master (guía el proceso), Equipo (desarrolla).</li>
+            <li><b>Eventos:</b> Sprint Planning, Daily Scrum, Sprint Review, Retrospectiva.</li>
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="scrum1.jpeg" alt="scrum 1" onclick="abrirImagen(this.src)">
+            <img src="scrum2.jpeg" alt="scrum 2" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <ul>
+            <h3>Kanban</h3>
+            <p>El Kanban es un sistema visual de gestión de trabajo que sirve para optimizar flujos y mejorar la eficiencia en los procesos. Se utiliza para supervisar y optimizar el flujo de trabajo, asegurando que las tareas se completen de manera continua y eficiente. Además, ayuda a eliminar cuellos de botella en el proceso y a visualizar el trabajo, lo que permite una mejora continua. Los tableros Kanban son herramientas populares que pueden ser utilizados por cualquier equipo de trabajo para gestionar proyectos de manera efectiva.</p>
+            <li><b>Origen:</b> Kanban fue desarrollado por Taiichi Ohno en Toyota como un sistema para mejorar la productividad y el flujo de trabajo.</li>
+            <li><b>Concepto:</b> Kanban es una metodología visual que permite ver el estado de las tareas en un tablero, facilitando el control del trabajo y la identificación de bloqueos.</li>
+            <li><b>Principio clave</b>El principio más importante de Kanban es limitar el trabajo en progreso, lo que ayuda a mantener un flujo constante y evitar la sobrecarga del equipo.</li>
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="kanban1.jpeg" alt="kanban 1" onclick="abrirImagen(this.src)">
+            <img src="kanban2.jpeg" alt="Kanban 2" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <ul>
+            <h3>Scrumban</h3>
+            <p>Scrumban es una metodología híbrida que combina elementos de Scrum y Kanban para la gestión de proyectos. Su propósito es aprovechar la estructura y las ceremonias de Scrum junto con la visualización y el control del flujo de trabajo de Kanban, lo que permite una mayor flexibilidad y adaptabilidad en el desarrollo ágil. Scrumban es útil para equipos que buscan mejorar su eficiencia y responder rápidamente a los cambios en los requisitos del proyecto. </p>
+            <b>Características comunes:</b>
+            <li>Sprints con duración (como Scrum)</li>
+            <li>Tablero Kanban visual (como Kanban)</li>
+            <li>Daily meetings (de Scrum)</li>
+            <li>WIP limits (de Kanban)</li>
+            <li>Retrospectivas (de Scrum)</li>
+            <li>ull system (de Kanban)</li>
+            <br><b>Casos de uso típicos:</b>
+            <li>Equipos en transición de Scrum a Kanban</li>
+            <li>Proyectos con mix de trabajo planificado y no planificado</li>
+            <li>Equipos de operaciones/soporte que también desarrollan</li>
+
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="scrumban1.jpeg" alt="Scrumban 1" onclick="abrirImagen(this.src)">
+            <img src="scrumban2.jpeg" alt="Scrumban 2" onclick="abrirImagen(this.src)">
+            <img src="scrumban3.jpeg" alt="Scrumban 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <ul>
+            <h2>Herramientas Ágiles</h2>
+            <h3>Jira (ATLASSIAN)</h3>
+            <p>Jira es una herramienta de gestión de proyectos y seguimiento de incidencias desarrollada por Atlassian. Está diseñada principalmente para equipos de desarrollo de software que utilizan metodologías ágiles como Scrum o Kanban. Jira permite a los equipos planificar, rastrear y colaborar en proyectos, ofreciendo flexibilidad para gestionar desde tareas simples hasta flujos de trabajo complejos. Además, su uso se ha expandido más allá del desarrollo de software, siendo útil para cualquier tipo de gestión de trabajo.</p>
+            <li><b>Epics:</b> Grandes cuerpos de trabajo (ej: "Sistema de autenticación")</li>
+            <li><b>Versiones:</b> Lanzamientos planeados (ej: "v2.1.0")</li>
+            <li><b>Componentes:</b> Módulos del sistema (ej: "Frontend", "API", "Base de datos")</li>
+            <li><b>Filters personalizados:</b> JQL (Jira Query Language)</li>
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="jira1.jpeg" alt="Jira 1" onclick="abrirImagen(this.src)">
+            <img src="jira2.jpeg" alt="Jira 2" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <ul>
+            <h3>Trello</h3>
+            <p>Trello es una herramienta de gestión de proyectos en línea que permite organizar tareas y colaborar en equipo de manera eficiente. Utiliza un sistema basado en la metodología Kanban, donde se emplean tableros virtuales compuestos de listas y tarjetas para visualizar y gestionar el progreso de las tareas. Es versátil y fácil de usar, lo que la hace adecuada para cualquier tipo de proyecto o flujo de trabajo</p>
+            <b>Power-Ups útiles:</b>
+            <li>Calendario (para ver fechas)</li>
+            <li>Campos personalizados (para metadatos)</li>
+            <li>Votación (para priorización)</li>
+            <li>Butler (automatizaciones)</li>
+            <b>Buenas prácticas Trello:</b>
+            <li>Usar etiquetas de colores para categorías</li>
+            <li>Archivar tarjetas en lugar de borrar</li>
+            <li>Usar la descripción para contexto</li>
+            <li>Adjuntar recursos relevantes</li>
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="trello1.jpeg" alt="Trello 1" onclick="abrirImagen(this.src)">
+            <img src="trello2.jpeg" alt="Trello 2" onclick="abrirImagen(this.src)">
+            <img src="trello3.jpeg" alt="Trello 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <ul>
+            <h2>Diagrama de Flujo</h2>
+            <h3>Diagrama de Flujo Lógico</h3>
+            <br>
+            <li><b>Concepto:</b> Representación gráfica de la secuencia de pasos y decisiones de un algoritmo o proceso computacional. Se enfoca exclusivamente en la lógica de control y toma de decisiones, mostrando el flujo de ejecución sin considerar aspectos físicos o de implementación.</li>
+            <li><b>Ventajas:</b> Es intuitivo y fácil de entender visualmente, lo que facilita la comunicación entre técnicos y no técnicos. Ayuda a detectar errores de lógica y posibles bucles infinitos en etapas tempranas, antes de la codificación. Su naturaleza independiente del lenguaje de programación lo hace universal y útil como paso intermedio entre el análisis y el desarrollo. Además, sirve como excelente documentación permanente del razonamiento detrás de un procedimiento.</li>
+            <li><b>Desventajas:</b> Se vuelve rápidamente complejo y difícil de leer con algoritmos extensos, resultando en diagramas enredados. Su mantenimiento es complicado; cualquier cambio en la lógica requiere redibujar o modificar sustancialmente el diagrama. No representa aspectos cruciales como el tiempo de ejecución, el uso de recursos o la ejecución paralela. Requiere que el lector conozca y entienda la simbología estándar para su correcta interpretación.</li>
+            <li><b>Usos Principales:</b> Su aplicación principal es en el diseño y documentación de algoritmos de programación y lógica de negocio compleja. Es fundamental en la enseñanza de programación, estructuras de control y pensamiento algorítmico. También se utiliza para desglosar y analizar procedimientos administrativos que involucran múltiples decisiones, sirviendo como base para la posterior creación de pseudocódigo o código fuente.</li>
+
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="DFLogico1.jpeg" alt="Logico 1" onclick="abrirImagen(this.src)">
+            <img src="DFLogico2.jpeg" alt="Logico 2" onclick="abrirImagen(this.src)">
+            <img src="DFLogico3.jpeg" alt="Logico 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <ul>
+            <h3>Diagrama de Flujo de Datos (DFD)</h3>
+            <br>
+            <li><b>Concepto:</b> Representación gráfica del flujo, procesamiento, almacenamiento y origen/destino de la información dentro de un sistema. Se centra en los "qué" (datos) más que en los "cómo" (procedimientos), modelando el sistema como una red de procesos interconectados por flujos de datos.</li>
+            <li><b>Ventajas:</b> Proporciona una visión clara de las interfaces y dependencias entre diferentes partes de un sistema o entre sistemas. Es excelente para identificar flujos de información redundantes, innecesarios o faltantes durante el análisis de requerimientos. Su estructura jerárquica (niveles 0, 1, 2...) permite desglosar un sistema complejo en partes manejables, mostrando diferentes niveles de abstracción. Facilita la comunicación con usuarios finales, ya que se enfoca en la información que manejan, no en tecnicismos.</li>
+            <li><b>Desventajas:</b> No representa la secuencia temporal o el orden de ejecución de los procesos. Omite por completo información sobre quién (persona o departamento) realiza cada actividad. Para sistemas muy grandes y complejos, mantener la consistencia entre los diferentes niveles de DFD puede ser una tarea ardua y propensa a errores. Además, al ser un modelo conceptual, puede dejar fuera detalles de implementación importantes.</li>
+            <li><b>Usos Principales:</b> Es la herramienta por excelencia para el análisis y diseño de sistemas de información y arquitecturas de software. Se emplea extensivamente en la documentación de los flujos de información de negocio y en proyectos de reingeniería de procesos. Es crucial para identificar puntos de integración entre sistemas y para la planificación de migraciones o consolidación de datos.</li>
+            
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="DFDatos1.jpeg" alt="Datos 1" onclick="abrirImagen(this.src)">
+            <img src="DFDatos2.jpeg" alt="Datos 2" onclick="abrirImagen(this.src)">
+            <img src="DFDatos3.jpeg" alt="Datos 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <ul>
+            <h3>Diagrama de Flujo de Procesos</h3>
+            <br>
+            <li><b>Concepto:</b> Representación detallada de las actividades, tareas, decisiones, participantes y secuencias involucradas en un proceso operativo, administrativo o de negocio. Incorpora dimensiones organizativas y temporales, mostrando no solo el "qué" y el "cómo", sino también el "quién" y el "cuándo".</li>
+            <li><b>Ventajas:</b>  Su mayor fortaleza es la capacidad de asignar claramente responsabilidades mediante el uso de carriles o "swimlanes", mostrando la interacción entre departamentos o roles. Incluye métricas de desempeño como tiempos de ciclo, espera y procesamiento, lo que permite análisis cuantitativos. Es ideal para identificar cuellos de botella, redundancias y pasos que no agregan valor, siendo la base de metodologías de mejora continua como Lean y Six Sigma.</li>
+            <li><b>Desventajas:</b> La creación de un diagrama preciso y útil consume considerable tiempo y requiere la validación constante de todos los participantes en el proceso. Los diagramas detallados pueden volverse extensos y complejos, dificultando su lectura. Tienen una alta tendencia a quedar obsoletos rápidamente si los procesos organizativos cambian con frecuencia. En organizaciones grandes, lograr un estándar uniforme para todos los diagramas puede ser un desafío.</li>
+            <li><b>Usos Principales:</b> Es fundamental para el mapeo y documentación de procesos de negocio (BPM) y para la implementación de sistemas de gestión de calidad como ISO. Es la herramienta central en iniciativas de mejora de procesos, reingeniería y automatización (RPA). También se utiliza ampliamente para la capacitación de personal nuevo, documentación de procedimientos operativos estándar (SOP) y análisis de costos operativos.</li>
+            
+    
+        </ul>
+
+        
+
+        <div class="galeria-imagenes">
+            <img src="DFProcesos1.jpeg" alt="Procesos 1" onclick="abrirImagen(this.src)">
+            <img src="DFProcesos2.jpeg" alt="Procesos 2" onclick="abrirImagen(this.src)">
+            <img src="DFProcesos3.jpeg" alt="Procesos 3" onclick="abrirImagen(this.src)">
+        </div>
+        <br>
+
+        <a href="#" style="color: #3498db; text-decoration: none; font-weight: bold;">↑ Regresar al menú</a>
+    </section>
+
+    <section id="det-m3" class="ancla-detalle">
+        <h2>Lengua y Comunicación</h2>
+        <h3>Ensayo</h3>
+        <p>Un ensayo es un texto en prosa donde el autor expone sus ideas personales sobre un tema de forma reflexiva y argumentativa. No busca ser exhaustivo ni demostrar verdades absolutas, sino ofrecer una perspectiva personal fundamentada. Su característica principal es la combinación de rigor intelectual con libertad expresiva.</p>
+        
+        <ul>
+            <h4>Características Principales:</h4> 
+            <p>El ensayo se distingue por su subjetividad controlada: refleja la visión personal del autor pero con argumentos válidos. Es breve (generalmente 3-20 páginas), lo que exige precisión y enfoque. Tiene variedad temática: puede abordar cualquier asunto desde filosofía hasta experiencias personales. Presenta un estilo personal reconocible, donde la voz del autor es fundamental. Mantiene estructura libre dentro del esquema básico introducción-desarrollo-conclusión. Es argumentativo, sustentando ideas con razonamientos y evidencias. Y tiene finalidad persuasiva, buscando influir en el pensamiento del lector mediante el diálogo intelectual.</p>
+            <li><b>Introducción (10-15% del texto):</b></li>
+            <p>Presenta el tema atractivamente, contextualiza, delimita el enfoque específico y expone claramente la tesis central. Debe incluir un "gancho" inicial, información contextual, delimitación del alcance y la postura fundamental del autor.</p>
+            <li><b>Desarrollo (70-80% del texto)</b></li>
+            <p>Es la parte sustancial donde se exponen, explican y argumentan las ideas principales. Se organiza en párrafos o secciones temáticas, cada uno con unidad conceptual. Incluye argumentos, ejemplos, datos, citas y análisis que sustentan la tesis. Requiere transiciones claras entre ideas y coherencia lógica global.</p>
+            <li><b>Conclusión (10-15% del texto)</b></li>
+            <p> Sintetiza los hallazgos principales, reafirma la tesis enriquecida por el análisis, destaca implicaciones y ofrece una reflexión final integradora. No debe introducir información nueva ni ser meramente repetitiva, sino mostrar cómo las partes convergen en una comprensión completa.</p>
+            <h3>Tipos Principales</h3>
+            <li><b>Ensayo literario:</b> Enfocado en la estética del lenguaje y temas culturales, con estilo cuidado y personal (ej: Borges, Woolf).</li>
+            <li><b>Ensayo académico:</b> Más formal pero menos rígido que artículos científicos, usado en contextos universitarios con citas adecuadas.</li>
+            <li><b>Ensayo argumentativo:</b> Defiende una tesis específica mediante argumentos lógicos y refutación de objeciones.</li>
+            <li><b>Ensayo expositivo:</b>  Explica temas de manera organizada y accesible, privilegiando la claridad sobre la persuasión.</li>
+            <li><b>Ensayo crítico:</b> Analiza y evalúa obras, teorías o fenómenos con criterios fundamentados.</li>
+            <li><b>Ensayo filosófico:</b> Reflexiona sobre cuestiones fundamentales con rigor conceptual pero estilo accesible.</li>
+            <li><b>Ensayo personal:</b> Explora experiencias individuales para iluminar aspectos universales, siguiendo el modelo de Montaigne.</li>
+            <br>
+            <br>
+
+           <div class="quiz-container">
+                <h3 style="text-align:center; color:#2c3e50;">Cuestionario</h3>
+                <form id="quiz-lengua">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <div id="q1"><span class="pregunta">1. ¿Qué característica define al ensayo?</span>
+                                <label class="opcion"><input type="radio" name="p1" value="a"> Exhaustividad</label>
+                                <label class="opcion"><input type="radio" name="p1" value="b"> Metodología científica</label>
+                                <label class="opcion"><input type="radio" name="p1" value="c"> Subjetividad/Perspectiva</label>
+                                <label class="opcion"><input type="radio" name="p1" value="d"> Diálogo teatral</label>
+                            </div>
+                            <div id="q2"><span class="pregunta">2. ¿Quién estableció el modelo moderno?</span>
+                                <label class="opcion"><input type="radio" name="p2" value="c"> Michel de Montaigne</label>
+                                <label class="opcion"><input type="radio" name="p2" value="a"> Aristóteles</label>
+                            </div>
+                            <div id="q3"><span class="pregunta">3. ¿Dónde va la tesis central?</span>
+                                <label class="opcion"><input type="radio" name="p3" value="b"> En la introducción</label>
+                                <label class="opcion"><input type="radio" name="p3" value="d"> En la conclusión</label>
+                            </div>
+                            <div id="q4"><span class="pregunta">4. ¿Función del desarrollo?</span>
+                                <label class="opcion"><input type="radio" name="p4" value="b"> Presentar y argumentar</label>
+                                <label class="opcion"><input type="radio" name="p4" value="c"> Resumir información</label>
+                            </div>
+                            <div id="q5"><span class="pregunta">5. ¿Qué error evita la conclusión?</span>
+                                <label class="opcion"><input type="radio" name="p5" value="b"> Introducir info nueva</label>
+                                <label class="opcion"><input type="radio" name="p5" value="a"> Ser breve</label>
+                            </div>
+                            <div id="q6"><span class="pregunta">6. ¿Qué fase incluye lluvia de ideas?</span>
+                                <label class="opcion"><input type="radio" name="p6" value="c"> Preescritura</label>
+                                <label class="opcion"><input type="radio" name="p6" value="a"> Escritura</label>
+                            </div>
+                            <div id="q7"><span class="pregunta">7. ¿Qué NO es esencial?</span>
+                                <label class="opcion"><input type="radio" name="p7" value="b"> Agotar el tema</label>
+                                <label class="opcion"><input type="radio" name="p7" value="a"> Claridad</label>
+                            </div>
+                            <div id="q8"><span class="pregunta">8. Diferencia con art. científico:</span>
+                                <label class="opcion"><input type="radio" name="p8" value="c"> Menos rigor metodológico</label>
+                                <label class="opcion"><input type="radio" name="p8" value="b"> Es más personal</label>
+                            </div>
+                            <div id="q9"><span class="pregunta">9. Ensayo con estética del lenguaje:</span>
+                                <label class="opcion"><input type="radio" name="p9" value="b"> Literario</label>
+                                <label class="opcion"><input type="radio" name="p9" value="c"> Argumentativo</label>
+                            </div>
+                            <div id="q10"><span class="pregunta">10. ¿Porcentaje del desarrollo?</span>
+                                <label class="opcion"><input type="radio" name="p10" value="c"> 70-80%</label>
+                                <label class="opcion"><input type="radio" name="p10" value="b"> 50-60%</label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div id="q11"><span class="pregunta">11. ¿Qué ayuda a guiar al lector?</span>
+                                <label class="opcion"><input type="radio" name="p11" value="b"> Transiciones</label>
+                                <label class="opcion"><input type="radio" name="p11" value="d"> Párrafos largos</label>
+                            </div>
+                            <div id="q12"><span class="pregunta">12. Ensayo que explica objetivamente:</span>
+                                <label class="opcion"><input type="radio" name="p12" value="b"> Expositivo</label>
+                                <label class="opcion"><input type="radio" name="p12" value="a"> Argumentativo</label>
+                            </div>
+                            <div id="q13"><span class="pregunta">13. ¿Qué se evalúa principalmente?</span>
+                                <label class="opcion"><input type="radio" name="p13" value="b"> Calidad argumentativa</label>
+                                <label class="opcion"><input type="radio" name="p13" value="c"> Cantidad de páginas</label>
+                            </div>
+                            <div id="q14"><span class="pregunta">14. ¿Qué mejora la escritura?</span>
+                                <label class="opcion"><input type="radio" name="p14" value="b"> Leer buenos ensayos</label>
+                                <label class="opcion"><input type="radio" name="p14" value="a"> Escribir sin revisar</label>
+                            </div>
+                            <div id="q15"><span class="pregunta">15. Recurso de comparaciones:</span>
+                                <label class="opcion"><input type="radio" name="p15" value="b"> Metáfora</label>
+                                <label class="opcion"><input type="radio" name="p15" value="a"> Estadística</label>
+                            </div>
+                            <div id="q16"><span class="pregunta">16. Diferencia con el Tratado:</span>
+                                <label class="opcion"><input type="radio" name="p16" value="c"> Ensayo es selectivo</label>
+                                <label class="opcion"><input type="radio" name="p16" value="b"> Ensayo es exhaustivo</label>
+                            </div>
+                            <div id="q17"><span class="pregunta">17. ¿Qué evitar en la revisión?</span>
+                                <label class="opcion"><input type="radio" name="p17" value="b"> Cambiar tesis sin reestructurar</label>
+                                <label class="opcion"><input type="radio" name="p17" value="a"> Corregir ortografía</label>
+                            </div>
+                            <div id="q18"><span class="pregunta">18. Sigue el modelo de Montaigne:</span>
+                                <label class="opcion"><input type="radio" name="p18" value="c"> Personal</label>
+                                <label class="opcion"><input type="radio" name="p18" value="a"> Científico</label>
+                            </div>
+                            <div id="q19"><span class="pregunta">19. ¿Qué busca el ensayo?</span>
+                                <label class="opcion"><input type="radio" name="p19" value="b"> Persuadir con argumentos</label>
+                                <label class="opcion"><input type="radio" name="p19" value="a"> Informar neutralmente</label>
+                            </div>
+                            <div id="q20"><span class="pregunta">20. Fase de preescritura incluye:</span>
+                                <label class="opcion"><input type="radio" name="p20" value="c"> Investigación y esquema</label>
+                                <label class="opcion"><input type="radio" name="p20" value="a"> Corrección final</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="text-align: center;">
+                        <button type="button" class="btn-quiz" onclick="calificarQuiz()">Finalizar y Calificar</button>
+                    </div>
+                </form>
+                    <div id="resultado-quiz" style="text-align: center; border-top: 2px solid #3498db; padding-top: 10px;"></div>
+            </div>
+
+        </ul>
+        
+        <div class="galeria-imagenes">
+            <img src="ensayo1.jpeg" alt="Ensayo 1" onclick="abrirImagen(this.src)">
+
+        </div>
+        <br>
+
+        <a href="#" style="color: #3498db; text-decoration: none; font-weight: bold;">↑ Regresar al menú</a>
+    </section>
+
+    <section id="det-m4" class="ancla-detalle">
+        <h2>Orientación</h2>
+        <h3>Violencia</h3>
+        <p>La violencia es el uso intencional de la fuerza física, poder o amenaza contra uno mismo, otra persona, grupo o comunidad, que tiene como resultado o alta probabilidad de producir lesiones, muerte, daño psicológico, problemas de desarrollo o privaciones. Se manifiesta a través de acciones, omisiones o discursos que causan daño.</p>
+        
+        <ul>
+            <li><b>Características Principales:</b> La violencia puede ser física, psicológica, sexual o económica. Puede ser interpersonal (entre individuos), colectiva (entre grupos) o autoinfligida. No es natural ni inevitable; es aprendida y, por tanto, puede prevenirse. Siempre existe un desequilibrio de poder entre agresor y víctima.</li>
+            <br><b>Tipos de Violencia</b>
+            <li>Volencia Física</li>
+            <li>Violencia psicológica</li>
+            <li>Violencia sexual</li>
+            <li>Violencia económica</li>
+            <li>Violencia institucional</li>
+            <li>Violencia simbólica</li><br>
+            <b>Consecuencias y Prevención</b>
+            <p>Las consecuencias de la violencia son múltiples: físicas (lesiones, discapacidad), psicológicas (depresión, ansiedad, estrés postraumático), sociales (aislamiento, estigmatización) y económicas (pérdida de empleo, dependencia). La prevención requiere un abordaje integral que incluya educación, políticas públicas, sensibilización social y el fortalecimiento de redes de apoyo para las víctimas.</p>
+
+        </ul>
+        
+        <div class="galeria-imagenes">
+            <img src="violencia1.jpeg" alt="Violencia 1" onclick="abrirImagen(this.src)">
+
+        </div>
+        <br>
+
+        <h3>Transtornos Mentales</h3>
+        <p> Los trastornos mentales son alteraciones clínicamente significativas en la cognición, regulación emocional o comportamiento de un individuo, que generan malestar o discapacidad. Hoy se entienden desde el modelo bio-psico-social, que integra factores biológicos (genética, neuroquímica), psicológicos (vivencias, personalidad) y sociales (entorno, cultura) en su desarrollo.</p>
+
+        <ul>
+            
+            <li><b>Clasificación y Causas:</b> Entre los trastornos más comunes se encuentran los de ansiedad, los del estado de ánimo (como la depresión y el trastorno bipolar), los psicóticos (como la esquizofrenia), los de la personalidad y los relacionados con traumas. Las causas son multifactoriales: predisposición genética, experiencias traumáticas, estilos de pensamiento negativos, estrés crónico y condiciones sociales adversas como la pobreza o la discriminación.</li>
+            <li><b>Tratamiento y Recuperación:</b> El tratamiento efectivo generalmente combina psicoterapia (como la cognitivo-conductual o la psicodinámica) con medicación cuando es necesario (antidepresivos, ansiolíticos, estabilizadores del ánimo). El apoyo psicosocial (grupos de ayuda, terapia ocupacional, apoyo familiar) es crucial para la recuperación. Es fundamental desmontar el estigma: los trastornos mentales son condiciones de salud tratables, no debilidades de carácter, y la recuperación es un proceso posible y real.</li>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="enfermedades_mentales1.jpeg" alt="enfermedades mentales 1" onclick="abrirImagen(this.src)">
+
+        </div>
+        <br>
+
+        <h3>Cáncer de Mama</h3>
+        <ul>
+           <p>El cáncer de mama es una enfermedad maligna que se origina en las células del tejido mamario. Es el cáncer más frecuente en mujeres a nivel mundial. Los factores de riesgo incluyen aspectos no modificables (ser mujer, edad avanzada, antecedentes familiares, mutaciones genéticas como BRCA1 y BRCA2) y modificables (obesidad, sedentarismo, consumo de alcohol, terapia hormonal prolongada).</p>
+            <p>La detección temprana es fundamental, ya que la supervivencia supera el 90% en estadios iniciales. Se basa en tres pilares: la autoexploración mamaria mensual (para conocer las mamas y detectar cambios), el examen clínico anual por un profesional y la mamografía, que es la prueba de cribado más eficaz. El diagnóstico se confirma mediante una biopsia, que también permite caracterizar el tipo de tumor.</p>
+            <p>El tratamiento es multimodal y se adapta a cada caso. Incluye cirugía (lumpectomía o mastectomía), radioterapia, quimioterapia, terapia hormonal (para tumores sensibles), terapia dirigida (como el trastuzumab para tumores HER2+) e inmunoterapia. Los cuidados integrales deben abordar no solo lo físico, sino también el impacto emocional, mediante apoyo psicológico, rehabilitación física y grupos de apoyo.</p>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="cancer_de_mama1.jpeg" alt="cancer mama 1" onclick="abrirImagen(this.src)">
+
+        </div>
+        <br>
+
+        <h3>PAZ</h3>
+        <ul>
+             
+            <p>La paz no es simplemente la ausencia de guerra (paz negativa), sino un estado positivo que implica la presencia de justicia, equidad, respeto a los derechos humanos y oportunidades para el desarrollo (paz positiva). Johan Galtung distingue varios niveles: paz personal (interior), interpersonal, social, estructural (ausencia de violencia sistémica) y mundial.</p>
+            <p>La violencia estructural se refiere a las condiciones sociales, económicas y políticas que impiden a las personas satisfacer sus necesidades básicas, como la pobreza, la desigualdad y la discriminación. Construir una cultura de paz implica promover valores como el diálogo, la solidaridad, la participación ciudadana y el rechazo a toda forma de violencia, desde lo cotidiano.</p>
+            <p>La educación para la paz es clave para desarrollar habilidades como la empatía, la comunicación asertiva, la resolución pacífica de conflictos y el pensamiento crítico. La construcción de paz (peacebuilding) requiere abordar las causas profundas de los conflictos, transformar las relaciones dañadas y trabajar por la reconciliación, la justicia social y la memoria histórica.</p>
+
+        </ul>
+
+        <div class="galeria-imagenes">
+            <img src="paz1.jpeg" alt="Paz 1" onclick="abrirImagen(this.src)">
+
+        </div>
+        <br>
+        
+        <h3>Infecciones de Transmsión Sexual (ITS)</h3>
+        <ul>
+            <p>Las ITS son infecciones causadas por más de 30 tipos de bacterias, virus, hongos o parásitos que se transmiten predominantemente por contacto sexual sin protección (vaginal, anal u oral). Algunas también pueden transmitirse por sangre o de madre a hijo. Su prevención es una responsabilidad compartida.</p>
+            <b>Principales ITS y sus Consecuencias</b>
+            <p>Entre las ITS bacterianas (curables) destacan la clamidia, la gonorrea y la sífilis. Entre las virales (tratables pero no siempre curables) están el VIH, el VPH (virus del papiloma humano), el herpes genital y las hepatitis B y C. Si no se tratan, pueden causar complicaciones graves como infertilidad, embarazo ectópico, cáncer y, en el caso del VIH sin tratamiento, el desarrollo del sida.</p>
+            <b>Prevención, Dagnóstico y Tratamiento.</b>
+            <p>La prevención más efectiva es el uso correcto y sistemático del preservativo en todas las relaciones sexuales. Otras estrategias incluyen la vacunación (contra el VPH y la hepatitis B), la reducción de riesgos (como limitar el número de parejas) y la profilaxis pre-exposición (PrEP) para el VIH. El diagnóstico se realiza mediante pruebas específicas, que deben hacerse regularmente si se es sexualmente activo. El tratamiento temprano es crucial para evitar complicaciones y cortar la cadena de transmisión. La comunicación abierta con las parejas y el consentimiento informado son fundamentales para una sexualidad responsable y saludable.</p>
+            
+        </ul>
+        
+        <div class="galeria-imagenes">
+            <img src="enfermedades_sexuales1.jpeg" alt="enfermedades sexuales 1" onclick="abrirImagen(this.src)">
+
+        </div>
+        <br>
+
+     <a href="#" style="color: #3498db; text-decoration: none; font-weight: bold;">↑ Regresar al menú</a>
+    </section>
+
+    <footer>
+        <p><b>Estudiante:</b> Valentine Zavala Escobar | Proyecto</p>
+    </footer>
+
+    <script>
+        // FUNCIÓN PARA EL ZOOM DE IMAGEN
+        function abrirImagen(url) {
+            const lightbox = document.getElementById('lightbox');
+            const imgGrande = document.getElementById('img-grande');
+            imgGrande.src = url;
+            lightbox.style.display = 'flex';
+        }
+
+        // RELOJ Y FECHA
+        function actualizarReloj() {
+            const ahora = new Date();
+            const opcionesFecha = { day: '2-digit', month: '2-digit', year: 'numeric' };
+            document.getElementById('fecha').textContent = ahora.toLocaleDateString('es-MX', opcionesFecha);
+            document.getElementById('hora').textContent = ahora.toLocaleTimeString('es-MX');
+        }
+        setInterval(actualizarReloj, 1000);
+        actualizarReloj();
+
+        // CONTADOR
+        let visitas = localStorage.getItem('contadorVisitas') || 0;
+        visitas = parseInt(visitas) + 1;
+        localStorage.setItem('contadorVisitas', visitas);
+        document.getElementById('contador').textContent = visitas;
+
+        // BUSCADOR
+        document.getElementById('buscador').addEventListener('keyup', (e) => {
+            let term = e.target.value.toLowerCase();
+            document.querySelectorAll('.materia-card').forEach(card => {
+                card.style.display = card.innerText.toLowerCase().includes(term) ? "block" : "none";
+            });
+        });
+
+        function calificarQuiz() {
+            const respuestas = {
+                p1: "c", p2: "c", p3: "b", p4: "b", p5: "b", 
+                p6: "c", p7: "b", p8: "c", p9: "b", p10: "c",
+                p11: "b", p12: "b", p13: "b", p14: "b", p15: "b",
+                p16: "c", p17: "b", p18: "c", p19: "b", p20: "c"
+            };
+
+            let aciertos = 0;
+            const form = document.getElementById('quiz-lengua');
+            const resultado = document.getElementById('resultado-quiz');
+
+            // Limpiar estilos y contar
+            for (let i = 1; i <= 20; i++) {
+                const pregu = document.getElementById('q' + i);
+                const seleccionada = form['p' + i].value;
+        
+                pregu.querySelector('.pregunta').classList.remove('correcta', 'incorrecta');
+        
+                if (seleccionada === respuestas['p' + i]) {
+                    aciertos++;
+                    pregu.querySelector('.pregunta').classList.add('correcta');
+                } else {
+                    pregu.querySelector('.pregunta').classList.add('incorrecta');
+                }
+            }
+
+            let mensaje = aciertos >= 14 ? "bien " : "puedes mejorar";
+            resultado.innerHTML = `<h3>Resultado: ${aciertos} / 20</h3><p>${mensaje}</p>`;
+        }
+
+    </script>
+</body>
+</html>
